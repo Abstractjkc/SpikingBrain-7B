@@ -92,19 +92,23 @@ class Cache(transformers.cache_utils.Cache):
             if recurrent_state is not None:
                 state['recurrent_state'] = recurrent_state
             if attn_state is not None:
-                key_state, value_state = state['attn_state']
+                key_state , value_state = state['attn_state']
                 if window_size is not None and key_state.shape[-2] == window_size:
                     # DO NOT allocate new memory if the cache is full
                     # roll the key/value states to the left by `input_size`
-                    key_state = key_state.roll(-input_size, -2)
-                    value_state = value_state.roll(-input_size, -2)
+                    key_state : torch.Tensor = key_state.roll(-input_size, -2)
+                    value_state : torch.Tensor = value_state.roll(-input_size, -2)
                     # replace the last `input_size` tokens with the new key/value states
-                    key_state[..., -input_size:, :] = attn_state[0]
-                    value_state[..., -input_size:, :] = attn_state[1]
+                    if input_size <= window_size :
+                        key_state[..., -input_size:, :] = attn_state[0]
+                        value_state[..., -input_size:, :] = attn_state[1]
+                    else :
+                        key_state[..., -window_size:, :] = attn_state[0][..., -window_size:, :]
+                        value_state[..., -window_size:, :] = attn_state[1][..., -window_size:, :]
                     attn_state = (key_state, value_state)
                 else:
-                    attn_state = (torch.cat([key_state, attn_state[0]], -2),
-                                  torch.cat([value_state, attn_state[1]], -2),)
+                    attn_state = (torch.cat([key_state, attn_state[0]], -2)[..., -window_size:, :].contiguous(),
+                                  torch.cat([value_state, attn_state[1]], -2)[...,-window_size:, :].contiguous(),)
                 state['attn_state'] = attn_state
             if conv_state is not None:
                 state['conv_state'] = conv_state

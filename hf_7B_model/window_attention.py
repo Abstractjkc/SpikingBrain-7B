@@ -164,14 +164,29 @@ class FlashAttention(nn.Module):
         if past_key_values is not None:
             cache_has_content = past_key_values.get_seq_length(self.layer_idx) > 0
             cache_kwargs = {"sin": sin, "cos": cos, "window_size": self.sliding_window}
-            key_cached, value_cached = past_key_values.update(
-                attn_state=(key_states, value_states),
-                layer_idx=self.layer_idx,
-                offset=q_len,
-                cache_kwargs=cache_kwargs,
-            )['attn_state']
+            # if self.layer_idx == 3 :
+            #     breakpoint()
+            key_cached, value_cached = past_key_values[self.layer_idx]['attn_state'] if cache_has_content else (None, None)
             if cache_has_content:
-                key_states, value_states = key_cached, value_cached
+                new_key_states, new_value_states = key_states, value_states
+                # key_states, value_states = key_cached, value_cached
+                # if not isinstance(key_cached, torch.Tensor) :
+                #     breakpoint()
+                key_states = torch.cat([key_cached, new_key_states], dim = -2)
+                value_states = torch.cat([value_cached, new_value_states], dim = -2)
+                past_key_values.update(
+                    attn_state=(new_key_states, new_value_states),
+                    layer_idx=self.layer_idx,
+                    offset=q_len,
+                    cache_kwargs=cache_kwargs,
+                )
+            else :
+                past_key_values.update(
+                    attn_state=(key_states, value_states),
+                    layer_idx=self.layer_idx,
+                    offset=q_len,
+                    cache_kwargs=cache_kwargs,
+                )
 
         key_states = repeat_kv(key_states, self.num_key_value_groups)
         value_states = repeat_kv(value_states, self.num_key_value_groups)

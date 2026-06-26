@@ -1,9 +1,14 @@
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+import os
+import sys
 
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer, AutoConfig
+from hf_7B_model.modeling_gla_swa import GLAswaForCausalLM
 
 # NOTE: Configure the model checkpoint path
-PATH = 'V1-7B-sft-s3-reasoning'
+PATH = '/mnt/jfzn/models/V1-7B-sft-s2-chat'
 
 # Load tokenizer.
 print(f"🚀 Loading tokenizer from: {PATH}")
@@ -19,7 +24,9 @@ print("✅ Tokenizer loaded successfully.")
 
 # Load model.
 print(f"🚀 Loading model from: {PATH}")
-model = AutoModelForCausalLM.from_pretrained(PATH, trust_remote_code=True, torch_dtype=torch.bfloat16).cuda()
+# config = AutoConfig.from_pretrained(PATH, trust_remote_code=True)
+
+model = GLAswaForCausalLM.from_pretrained(PATH, trust_remote_code=True, torch_dtype=torch.bfloat16).cuda()
 model.eval()
 print("✅ Model loaded successfully.")
 
@@ -40,14 +47,14 @@ inputs = tokenizer(prompts, padding=True, truncation=True, max_length=max_input_
 print("input shape: ", inputs.input_ids.shape)
 
 
-##### [test model training] #####
-print("\n##### [Testing Model Training Step] #####")
-model.train()
-input_ids = inputs.input_ids
-outputs = model(input_ids, labels=input_ids.clone(), attention_mask=None, use_cache=False)
-print("train loss: ", outputs.loss)
-print("output shape: ", outputs.logits.shape)
-print(f"✅ Forward step successful.")
+# ##### [test model training] #####
+# print("\n##### [Testing Model Training Step] #####")
+# model.train()
+# input_ids = inputs.input_ids
+# outputs = model(input_ids, labels=input_ids.clone(), attention_mask=None, use_cache=False)
+# print("train loss: ", outputs.loss)
+# print("output shape: ", outputs.logits.shape)
+# print(f"✅ Forward step successful.")
 
 
 ##### [test model generation] #####

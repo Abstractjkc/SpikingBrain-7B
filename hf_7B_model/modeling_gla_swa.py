@@ -16,7 +16,7 @@ from transformers.modeling_outputs import (BaseModelOutputWithPast,
                                            CausalLMOutputWithPast)
 from transformers.modeling_utils import PreTrainedModel
 from transformers.utils import logging
-
+from transformers import GenerationMixin
 from .configuration_gla_swa import GLAswaConfig
 from fla.modules import FusedCrossEntropyLoss, ShortConvolution
 from fla.modules.activations import swish
@@ -293,9 +293,9 @@ class HybridModel(HybridPreTrainedModel):
         )
 
 
-class GLAswaForCausalLM(HybridPreTrainedModel):
+class GLAswaForCausalLM(HybridPreTrainedModel, GenerationMixin):
     _tied_weights_keys = ["lm_head.weight"]
-
+    _is_stateful = True
     def __init__(self, config):
         super().__init__(config)
         self.model = HybridModel(config)
